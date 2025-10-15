@@ -1,0 +1,98 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.bytedance.android.bytehook.sample'
+    compileSdkVersion rootProject.ext.compileSdkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    ndkVersion rootProject.ext.ndkVersion
+    defaultConfig {
+        applicationId "com.bytedance.android.bytehook.sample"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        ndk {
+            abiFilters rootProject.ext.abiFilters.split(",")
+        }
+        externalNativeBuild {
+            cmake {
+                abiFilters rootProject.ext.abiFilters.split(",")
+                if(rootProject.ext.dependencyOnLocalLibrary) {
+                    arguments "-DDEPENDENCY_ON_LOCAL_LIBRARY=ON"
+                }
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version rootProject.ext.cmakeVersion
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        systemSign {
+            storeFile file("${rootProject.rootDir}/key/platform.jks")
+            keyAlias "systemkey"
+            keyPassword "123456"
+            storePassword "123456"
+        }
+
+        systemSign_A13 {
+            storeFile file("${rootProject.rootDir}/key/platform_A13_Z60N31_N69_WQH.jks")
+            keyAlias "systemkey"
+            keyPassword "123456"
+            storePassword "123456"
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            signingConfig signingConfigs.systemSign
+        }
+        debug_a13 {
+            minifyEnabled false
+            signingConfig signingConfigs.systemSign_A13
+            //      applicationIdSuffix ".debug"
+        }
+        release {
+            minifyEnabled true
+        }
+    }
+    packagingOptions {
+        jniLibs {
+            pickFirsts += ['**/libbytehook.so']
+        }
+        if (rootProject.ext.useASAN) {
+            doNotStrip "**/*.so"
+        }
+    }
+    buildFeatures {
+        prefab true
+    }
+
+
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.10.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+
+    if (rootProject.ext.dependencyOnLocalLibrary) {
+        implementation project(':bytehook')
+    } else {
+        implementation 'com.bytedance:bytehook:' + rootProject.ext.POM_VERSION_NAME
+    }
+    implementation project(':bytehook_systest')
+}
+
+apply from: rootProject.file('gradle/prefab_bypass.gradle')
+apply from: rootProject.file('gradle/sanitizer.gradle')
